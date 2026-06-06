@@ -14,7 +14,6 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
 use Laravel\Fortify\Fortify;
-use Laravel\Fortify\Http\Responses\LoginResponse as LoginResponseContract;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -31,6 +30,8 @@ class FortifyServiceProvider extends ServiceProvider
                         if($request->expectsJson()){
                             return response()->json([
                                 'success'=> true,
+                                'user' => $request->user(),
+                                'token' => $request->user()->createToken('api')->plainTextToken
                             ]);
                         }
                         return redirect()->intended(Fortify::redirects('register'));
@@ -38,31 +39,8 @@ class FortifyServiceProvider extends ServiceProvider
                 };
             }
         );
-
-        $this->app->singleton(
-            LoginResponseContract::class,
-            function(){
-                return new class implements LoginResponseContract{
-                    public function toResponse($request){
-                        if($request->expectsJson()){
-                            return response()->json([
-                                'success'=> true,
-                                'user' => $request->user(),
-                                'token'=>$request->user->createToken('api')->plainTextToken
-                            ]);
-                        }
-                        return redirect()->intended(Fortify::redirects('login'));
-                    }
-                };
-            }
-        );
     }
 
-
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Fortify::loginView(function () {
